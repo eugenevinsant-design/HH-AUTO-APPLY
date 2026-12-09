@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>HH Auto Apply — Настройки</title>
+  <style>
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .action-buttons button {
+      flex: 1;
+      font-size: 16px;
+      padding: 12px;
+      cursor: pointer;
+      border-radius: 6px;
+      border: none;
+      font-weight: bold;
+    }
+    .btn-start { background: #d6001c; color: white; }
+    .btn-stop { background: #333; color: white; }
+    .btn-login { background: #0077FF; color: white; width: 100%; margin-bottom: 15px; }
+    .btn-save { background: #28a745; color: white; width: 100%; margin-top: 10px; }
+    #log-output {
+      background: #111; color: #0f0; font-family: monospace; padding: 10px;
+      height: 150px; overflow-y: auto; font-size: 12px; border-radius: 6px;
+      margin-top: 10px; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>HH Auto Apply — Панель управления</h1>
+
+  <!-- Блок быстрых действий -->
+  <div class="action-buttons">
+    <button id="startNow" class="btn-start">▶ ЗАПУСТИТЬ СЕЙЧАС</button>
+    <button id="stopNow" class="btn-stop">■ ОСТАНОВИТЬ</button>
+  </div>
+
+  <!-- Блок входа -->
+  <button id="hhLogin" class="btn-login">🔑 Войти в hh.ru (для работы откликов)</button>
+
+  <label>Поисковый URL hh.ru (страница с фильтрами)</label>
+  <input id="searchUrl" placeholder="https://hh.ru/search/vacancy?text=..." />
+
+  <label>Ключевые слова (через запятую)</label>
+  <textarea id="keywords" rows="3"></textarea>
+
+  <label>Исключить слова</label>
+  <textarea id="excludeKeywords" rows="2"></textarea>
+
+  <label>Навыки из резюме (через запятую)</label>
+  <textarea id="resumeSkills" rows="3"></textarea>
+
+  <div class="row">
+    <div><label>Мин. совпадений навыков</label><input id="minSkillMatches" type="number" value="0" min="0" max="20" /></div>
+    <div><label>Макс. за клик</label><input id="maxApplies" type="number" value="10" min="1" max="50" /></div>
+  </div>
+
+  <div class="row">
+    <div><label>Макс. за цикл (10 мин)</label><input id="maxAppliesPerCycle" type="number" value="5" min="1" max="20" /></div>
+    <div>
+      <label>Задержка, сек (мин/макс)</label>
+      <div class="row">
+        <input id="minDelaySec" type="number" value="15" min="3" max="120" />
+        <input id="maxDelaySec" type="number" value="40" min="3" max="300" />
+      </div>
+    </div>
+  </div>
+
+  <label>Сопроводительное письмо</label>
+  <textarea id="coverLetter" rows="8"></textarea>
+
+  <label class="switch">
+    <input id="autoStartEnabled" type="checkbox" />
+    <span>Автозапуск при старте Windows</span>
+  </label>
+
+  <button id="save" class="btn-save">💾 СОХРАНИТЬ ВСЕ НАСТРОЙКИ</button>
+
+  <!-- Блок логов -->
+  <label style="margin-top: 15px;">Лог работы (последние действия):</label>
+  <div id="log-output">Ожидание запуска...</div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const textFields = ["searchUrl", "keywords", "excludeKeywords", "resumeSkills", "coverLetter"];
+    const numberFields = ["minSkillMatches", "maxApplies", "maxAppliesPerCycle", "minDelaySec", "maxDelaySec"];
+
+    // Значения по умолчанию (твои данные)
+    const DEFAULTS = {
+      searchUrl: "https://hh.ru/search/vacancy?area=1&from=header-menu&hhtmFromLabel=drawer_filter&hhtmFrom=vacancy_search_list&employment_form=FULL&employment_form=PART&experience=between1And3&experience=between3And6&label=accept_labor_contract&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&work_format=HYBRID&work_format=ON_SITE&work_schedule_by_days=FIVE_ON_TWO_OFF&enable_snippets=false&hhtmSource=vacancy_search_list&hhtmSourceLabel=vacancy_search_list",
+      keywords: "head of support, руководитель клиентского сервиса, руководитель поддержки, руководитель отдела поддержки, head of customer service, customer support manager, руководитель колл-центра, руководитель отдела клиентского обслуживания, супервайзер поддержки, руководитель сервисного центра",
+      excludeKeywords: "",
+      resumeSkills: "",
+      coverLetter: "Здравствуйте!\n\nОпыт в финтехе: управление 110+ человек и 8 руководителями, построение KPI, автоматизация поддержки. Результаты: чат-бот 9% → 34% обращений без оператора, AHT −14%, 6 руководителей закрыто без внешнего найма. Сейчас отвечаю за ночную смену в WB Банке — держу SLA 24/7, занимаюсь оптимизацией процессов.\n\nРезюме прилагаю.",
+      minSkillMatches: 0,
+      maxApplies: 10,
+      maxAppliesPerCycle: 5,
+      minDelaySec: 15,
+      maxDelaySec: 40
+    };
+
+    async function load() {
+      const s = await window.electronAPI.getSettings();
+      
+      // Если настройки пустые (первый запуск), берем дефолтные
+      for (const f of textFields) {
+        if ($(f)) $(f).value = (s[f] !== undefined) ? s[f] : DEFAULTS[f];
+      }
+      for (const f of numberFields) {
+        if ($(f)) $(f).value = (s[f] !== undefined) ? Number(s[f]) : DEFAULTS[f];
+      }
+
+      // Проверка автозапуска
+      try {
+        const autostart = await window.electronAPI.getAutostart();
+        if ($("autoStartEnabled")) {
+          $("autoStartEnabled").checked = !!autostart.enabled;
+          $("autoStartEnabled").disabled = !autostart.supported;
+        }
+      } catch (e) {}
+    }
+
+    // Кнопки
+    $("hhLogin").addEventListener("click", async () => {
+      await window.electronAPI.openHhLogin();
+    });
+
+    $("save").addEventListener("click", async () => {
+      const data = {};
+      for (const f of textFields) data[f] = $(f).value;
+      for (const f of numberFields) data[f] = Number($(f).value);
+      data.autoStartEnabled = !!$("autoStartEnabled").checked;
+      
+      await window.electronAPI.saveSettings(data);
+      await window.electronAPI.setAutostart(data.autoStartEnabled);
+      
+      $("save").textContent = "✅ СОХРАНЕНО!";
+      setTimeout(() => ($("save").textContent = "💾 СОХРАНИТЬ ВСЕ НАСТРОЙКИ"), 2000);
+    });
+
+    $("startNow").addEventListener("click", async () => {
+      $("log-output").textContent = "Запуск...";
+      const r = await window.electronAPI.runNow();
+      $("log-output").textContent += "\nРезультат: " + (r && r.applied !== undefined ? `Откликов: ${r.applied}, Найдено: ${r.total}` : "Ошибка");
+    });
+
+    $("stopNow").addEventListener("click", async () => {
+      await window.electronAPI.stopAutoApply();
+      $("log-output").textContent += "\n[ОСТАНОВЛЕНО]";
+    });
+
+    // Логи
+    window.electronAPI.onLog((line) => {
+      const el = $("log-output");
+      if (el.textContent === "Ожидание запуска...") el.textContent = "";
+      el.textContent += line + "\n";
+      el.scrollTop = el.scrollHeight;
+    });
+
+    load();
+  </script>
+</body>
+</html>

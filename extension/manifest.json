@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "HH Auto Apply",
+  "version": "1.1.0",
+  "description": "Автоотклик на вакансии hh.ru по ключевым словам с сопроводительным письмом + фоновый мониторинг",
+  "permissions": ["storage", "tabs", "scripting", "activeTab", "alarms"],
+  "host_permissions": [
+    "https://hh.ru/*",
+    "https://*.hh.ru/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "HH Auto Apply"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://hh.ru/*", "https://*.hh.ru/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

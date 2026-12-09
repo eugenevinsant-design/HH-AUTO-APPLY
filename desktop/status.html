@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>HH Auto Apply — Статус</title>
+  <style>
+    #log { font-family: monospace; font-size: 11px; line-height: 1.4; white-space: pre-wrap; }
+    .running { color: #0a7d32; font-weight: 600; }
+    .stopped { color: #8a1f1f; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>HH Auto Apply — Статус</h1>
+
+  <div id="state">—</div>
+  <div id="history">История откликов: —</div>
+  <div id="lastRun">Последний цикл: —</div>
+  <div id="lastError">—</div>
+
+  <button id="runNow" class="secondary">Проверить сейчас</button>
+  <button id="clearHistory" class="danger">Очистить историю откликов</button>
+  <button id="toggle" class="secondary">Остановить</button>
+  <button id="close" class="secondary">Закрыть</button>
+
+  <label>Лог</label>
+  <div id="log"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function render(st) {
+      if (!st) return;
+      $("state").textContent = `Статус: ${st.running ? "Работает" : "Остановлено"}`;
+      $("state").className = st.running ? "running" : "stopped";
+      $("history").textContent = `История откликов: ${st.historyCount ?? "—"}`;
+      $("lastRun").textContent = st.lastRun
+        ? `Последний цикл: ${new Date(st.lastRun.at).toLocaleString()} (откликов: ${st.lastRun.result?.applied ?? "?"})`
+        : "Последний цикл: —";
+      $("lastError").textContent = st.lastError
+        ? `Ошибка: ${new Date(st.lastError.at).toLocaleString()} — ${st.lastError.message}`
+        : "";
+      $("toggle").textContent = st.running ? "Остановить" : "Запустить";
+    }
+
+    // В preload.js onUpdate/onLog уже отдают только payload (data/log),
+    // поэтому колбэк принимает один аргумент.
+    window.electronAPI.onUpdate((data) => render(data));
+    window.electronAPI.onLog((line) => {
+      const log = $("log");
+      log.textContent += (line + "\n");
+      log.scrollTop = log.scrollHeight;
+    });
+
+    $("runNow").addEventListener("click", async () => {
+      const r = await window.electronAPI.runNow();
+      $("lastRun").textContent = `Ручной запуск: ${r?.applied ?? "?"} откликов (всего ${r?.total ?? "?"})`;
+      render(await window.electronAPI.getStatus());
+    });
+
+    $("clearHistory").addEventListener("click", async () => {
+      await window.electronAPI.clearHistory();
+      $("history").textContent = "История откликов: 0";
+    });
+
+    $("toggle").addEventListener("click", async () => {
+      const st = await window.electronAPI.getStatus();
+      if (st && st.running) await window.electronAPI.stopAutoApply();
+      else await window.electronAPI.startAutoApply();
+      render(await window.electronAPI.getStatus());
+    });
+
+    $("close").addEventListener("click", () => window.electronAPI.closeStatus());
+
+    // Первичная загрузка
+    (async () => render(await window.electronAPI.getStatus()))();
+  </script>
+</body>
+</html>

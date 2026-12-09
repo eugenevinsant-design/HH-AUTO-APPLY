@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Build output (installer & unpacked app)
+desktop/dist/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

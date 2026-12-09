@@ -1,0 +1,51 @@
+{
+  "name": "hh-auto-apply-desktop",
+  "version": "1.0.0",
+  "description": "Десктоп приложение для автооткликов на hh.ru",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:dir": "electron-builder --win --dir"
+  },
+  "build": {
+    "appId": "com.hhautoapply.desktop",
+    "productName": "HH Auto Apply",
+    "files": [
+      "main.js",
+      "worker.js",
+      "autostart.js",
+      "preload.js",
+      "settings.html",
+      "status.html",
+      "styles.css",
+      "build/icon.ico",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HH Auto Apply"
+    }
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.0.0"
+  }
+}

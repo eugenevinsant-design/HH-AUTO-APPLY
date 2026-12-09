@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <h1>HH Auto Apply</h1>
+
+  <label>Поисковый URL hh.ru (страница с фильтрами)</label>
+  <input id="searchUrl" placeholder="https://hh.ru/search/vacancy?text=..." />
+  <button id="useCurrentUrl" class="secondary">Взять URL текущей вкладки</button>
+
+  <label>Ключевые слова (через запятую)</label>
+  <input id="keywords" placeholder="Head of Support, руководитель клиентского сервиса, руководитель поддержки" />
+
+  <label>Исключить слова</label>
+  <input id="excludeKeywords" placeholder="продавец, стажер, junior, 1С" />
+
+  <label>Навыки из резюме (через запятую)</label>
+  <textarea id="resumeSkills" rows="3" placeholder="Управление командой, KPI, BPMN, Jira, Confluence, CSAT, FCR, SLA, автоматизация процессов, чат-бот, CRM"></textarea>
+
+  <div class="row">
+    <div>
+      <label>Мин. совпадений навыков</label>
+      <input id="minSkillMatches" type="number" value="2" min="0" max="20" />
+    </div>
+    <div>
+      <label>Макс. за клик</label>
+      <input id="maxApplies" type="number" value="10" min="1" max="50" />
+    </div>
+  </div>
+
+  <div class="row">
+    <div>
+      <label>Макс. за цикл (10 мин)</label>
+      <input id="maxAppliesPerCycle" type="number" value="5" min="1" max="20" />
+    </div>
+    <div>
+      <label>Задержка, сек (мин/макс)</label>
+      <div class="row">
+        <input id="minDelaySec" type="number" value="10" min="3" max="120" />
+        <input id="maxDelaySec" type="number" value="30" min="3" max="300" />
+      </div>
+    </div>
+  </div>
+
+  <label>Сопроводительное письмо</label>
+  <textarea id="coverLetter" rows="6" placeholder="Здравствуйте! Меня заинтересовала ваша вакансия..."></textarea>
+
+  <button id="save">Сохранить</button>
+  <button id="start">Запустить на этой странице</button>
+
+  <hr />
+
+  <label class="switch">
+    <input id="monitorEnabled" type="checkbox" />
+    <span>Фоновый мониторинг каждые 10 минут</span>
+  </label>
+
+  <button id="runNow" class="secondary">Проверить сейчас</button>
+  <button id="clearHistory" class="danger">Очистить историю откликов</button>
+
+  <div id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
